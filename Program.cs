@@ -58,7 +58,7 @@ namespace RecipeEmbeddingApp
             "MultipleActiveResultSets=True;TrustServerCertificate=Yes";
 
         const string openAiKey = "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"; // Replace with your real key
-        const string embeddingModel = "text-embedding-3-small";
+        const string embeddingModel = "text-embedding-3-large";
         const string gptModel = "gpt-3.5-turbo-0125";
         static readonly HttpClient client = new HttpClient();
 
@@ -74,8 +74,8 @@ namespace RecipeEmbeddingApp
                 {
                     Console.WriteLine($"\n✨ {recipe.RecipeId}: {recipe.RecipeName}");
 
-                    recipe.Description = await GenerateDescription(recipe.RecipeName);
-                    Console.WriteLine($"📝 Desc: {recipe.Description}");
+                    //recipe.Description = await GenerateDescription(recipe.RecipeName);
+                    //Console.WriteLine($"📝 Desc: {recipe.Description}");
 
                     var embedding = await GenerateEmbeddingWithRetry(recipe.Description);
                     recipe.Embedding = FloatArrayToBytes(embedding.ToArray());
@@ -101,7 +101,7 @@ namespace RecipeEmbeddingApp
 
             using var conn = new SqlConnection(connectionString);
             await conn.OpenAsync();
-            using var cmd = new SqlCommand("SELECT TOP 100 RecipeId, RecipeName FROM MstrRecipes WHERE Embedding IS NULL", conn);
+            using var cmd = new SqlCommand("SELECT TOP 100 RecipeId, RecipeName, Description FROM MstrRecipes WHERE Embedding IS NULL", conn);
             using var reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
@@ -109,7 +109,8 @@ namespace RecipeEmbeddingApp
                 recipes.Add(new Recipe
                 {
                     RecipeId = reader.GetInt64(0),
-                    RecipeName = reader.GetString(1)
+                    RecipeName = reader.GetString(1),
+                    Description  = reader.GetString(2),
                 });
             }
 
